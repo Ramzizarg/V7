@@ -56,10 +56,19 @@ function tunisWallTimeMs(year: number, month: number, day: number, hour = 0, min
   );
 }
 
-/** Keep only the current Tunis calendar month; older months are purged. */
+/**
+ * Keep the current Tunis calendar month plus the previous month.
+ * Example: in December, keep Dec + Nov; purge October and older.
+ */
 export function ordersRetentionCutoff(now = new Date()): Date {
   const t = tunisParts(now);
-  return new Date(tunisWallTimeMs(t.year, t.month, 1));
+  let year = t.year;
+  let month = t.month - 1;
+  if (month < 1) {
+    month = 12;
+    year -= 1;
+  }
+  return new Date(tunisWallTimeMs(year, month, 1));
 }
 
 function stockStillHeld(status: string) {

@@ -6,7 +6,7 @@ import { purgeOldOrders } from "@/lib/purgeOldOrders";
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
-/** Deletes past-month orders (keeps only the current Tunis calendar month). */
+/** Deletes orders older than the previous Tunis calendar month (keeps current + last month). */
 export async function POST() {
   const denied = await requireBackofficeSession();
   if (denied) return denied;
