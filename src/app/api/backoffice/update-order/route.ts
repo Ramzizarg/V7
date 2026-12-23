@@ -14,7 +14,7 @@ import {
   totalSizeStock,
   type SizeStock,
 } from "@/lib/productSizeStock";
-import { toCalirexGovernorate } from "@/lib/tunisiaGovernorates";
+import { resolveCalirexDelegation, toCalirexDelegation, toCalirexGovernorate } from "@/lib/tunisiaGovernorates";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -76,9 +76,13 @@ export async function POST(req: NextRequest) {
     const phone2Raw = normalizeTunisiaPhoneDigits(body.phone2 ?? "");
     const phone2 = phone2Raw.length > 0 ? phone2Raw : "";
     const address = body.address?.trim() ?? "";
-    const city = body.city?.trim() ?? "";
+    const cityRaw = body.city?.trim() ?? "";
     const governorateRaw = body.governorate?.trim() ?? "";
     const governorate = toCalirexGovernorate(governorateRaw) || "";
+    const city =
+      toCalirexDelegation(governorate, cityRaw) ||
+      resolveCalirexDelegation(governorate, cityRaw, body.address) ||
+      "";
     const items = Array.isArray(body.items) ? body.items : [];
 
     if (!fullName || !phone || !address || !city || !governorate) {

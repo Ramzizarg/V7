@@ -13,7 +13,14 @@ import {
 import { getSizeOptionsForProduct } from "@/lib/productSizesDisplay";
 import { stockForSize, parseSizeStocks } from "@/lib/productSizeStock";
 import type { Product } from "@/lib/types";
-import { governorateLabel, TUNISIA_GOVERNORATES, toCalirexGovernorate } from "@/lib/tunisiaGovernorates";
+import {
+  getCalirexDelegations,
+  governorateLabel,
+  resolveCalirexDelegation,
+  toCalirexDelegation,
+  TUNISIA_GOVERNORATES,
+  toCalirexGovernorate,
+} from "@/lib/tunisiaGovernorates";
 
 type DraftLine = {
   key: string;
@@ -148,8 +155,13 @@ export default function DashboardCreateOrderModal({ open, onClose, onCreated, ed
       setPhone(normalizeTunisiaPhoneDigits(editOrder.phone_number || ""));
       setPhone2(normalizeTunisiaPhoneDigits(editOrder.phone_number_2 || ""));
       setAddress(editOrder.address || "");
-      setCity(editOrder.city || "");
-      setGovernorate(toCalirexGovernorate(editOrder.governorate) || editOrder.governorate || "");
+      const gov = toCalirexGovernorate(editOrder.governorate) || editOrder.governorate || "";
+      setGovernorate(gov);
+      setCity(
+        toCalirexDelegation(gov, editOrder.city) ||
+          resolveCalirexDelegation(gov, editOrder.city, editOrder.address) ||
+          ""
+      );
       setPickProductId("");
       setPickSize("");
       setPickQty("1");
@@ -318,8 +330,8 @@ export default function DashboardCreateOrderModal({ open, onClose, onCreated, ed
     const ph2Raw = normalizeTunisiaPhoneDigits(phone2);
     const ph2 = ph2Raw.length > 0 ? ph2Raw : "";
     const addr = address.trim();
-    const ct = city.trim();
     const gov = toCalirexGovernorate(governorate);
+    const ct = toCalirexDelegation(gov, city) || "";
     if (!fn || !ph || !addr || !ct || !gov) {
       setFormError("Remplissez tous les champs client (email optionnel).");
       return;
@@ -511,26 +523,37 @@ export default function DashboardCreateOrderModal({ open, onClose, onCreated, ed
                   />
                 </label>
                 <label className="block text-xs font-medium text-black">
-                  Ville
-                  <input
-                    required
-                    value={city}
-                    onChange={(e) => setCity(e.target.value)}
-                    className="mt-1 w-full rounded-lg border border-zinc-300 bg-white px-3 py-2.5 text-sm text-black focus:outline-none focus:ring-2 focus:ring-black/15"
-                  />
-                </label>
-                <label className="block text-xs font-medium text-black">
                   Gouvernorat
                   <select
                     required
                     value={governorate}
-                    onChange={(e) => setGovernorate(e.target.value)}
+                    onChange={(e) => {
+                      setGovernorate(e.target.value);
+                      setCity("");
+                    }}
                     className="mt-1 w-full rounded-lg border border-zinc-300 bg-white px-3 py-2.5 text-sm text-black focus:outline-none focus:ring-2 focus:ring-black/15"
                   >
                     <option value="">Sélectionner</option>
                     {TUNISIA_GOVERNORATES.map((g) => (
                       <option key={g} value={g}>
                         {governorateLabel(g)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="block text-xs font-medium text-black">
+                  Délégation
+                  <select
+                    required
+                    value={city}
+                    onChange={(e) => setCity(e.target.value)}
+                    disabled={!governorate}
+                    className="mt-1 w-full rounded-lg border border-zinc-300 bg-white px-3 py-2.5 text-sm text-black focus:outline-none focus:ring-2 focus:ring-black/15 disabled:cursor-not-allowed disabled:bg-zinc-50"
+                  >
+                    <option value="">Sélectionner</option>
+                    {getCalirexDelegations(governorate).map((d) => (
+                      <option key={d} value={d}>
+                        {d}
                       </option>
                     ))}
                   </select>

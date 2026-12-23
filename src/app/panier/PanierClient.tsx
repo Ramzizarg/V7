@@ -23,7 +23,13 @@ import {
 } from "@/lib/phoneValidation";
 import { useTranslations } from "@/i18n/SiteLocaleProvider";
 import { parseSizeStocks } from "@/lib/productSizeStock";
-import { governorateLabel, toCalirexGovernorate, TUNISIA_GOVERNORATES } from "@/lib/tunisiaGovernorates";
+import {
+  getCalirexDelegations,
+  governorateLabel,
+  toCalirexDelegation,
+  toCalirexGovernorate,
+  TUNISIA_GOVERNORATES,
+} from "@/lib/tunisiaGovernorates";
 import { shippingForOrder } from "@/lib/specialOffers";
 
 const SIZE_ORDER = ["S", "M", "L", "XL", "XXL", "3XL", "STANDARD"] as const;
@@ -209,7 +215,7 @@ export default function PanierClient() {
     const em = emRaw;
     const ph = normalizeTunisiaPhoneDigits(phone);
     const gov = toCalirexGovernorate(governorate);
-    const ct = city.trim();
+    const ct = toCalirexDelegation(gov, city) || "";
     const addr = address.trim();
     if (!fn || !ph || !gov || !ct || !addr) {
       setOrderError(t("checkout.fillRequired"));
@@ -465,6 +471,7 @@ export default function PanierClient() {
                           key={g}
                           onClick={() => {
                             setGovernorate(g);
+                            setCity("");
                             setGovernorateQuery("");
                             setGovernorateOpen(false);
                           }}
@@ -479,14 +486,22 @@ export default function PanierClient() {
                   ) : null}
                 </div>
                 <div>
-                  <label className="block text-xs sm:text-sm font-medium text-black mb-1">{t("checkout.city")}</label>
-                  <input
-                    type="text"
+                  <label className="block text-xs sm:text-sm font-medium text-black mb-1">{t("checkout.delegation")}</label>
+                  <select
                     value={city}
                     onChange={(e) => setCity(e.target.value)}
-                    placeholder={t("checkout.cityPlaceholder")}
-                    className="w-full bg-white border border-zinc-300 rounded-lg px-3 py-3 sm:py-2.5 text-[16px] sm:text-sm text-black placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-zinc-400"
-                  />
+                    disabled={!governorate}
+                    className={`w-full bg-white border border-zinc-300 rounded-lg px-3 py-3 sm:py-2.5 text-[16px] sm:text-sm focus:outline-none focus:ring-2 focus:ring-zinc-400 disabled:cursor-not-allowed disabled:bg-zinc-50 ${
+                      city ? "text-black" : "text-zinc-400"
+                    }`}
+                  >
+                    <option value="">{t("checkout.delegationPlaceholder")}</option>
+                    {getCalirexDelegations(governorate).map((d) => (
+                      <option key={d} value={d} className="text-black">
+                        {d}
+                      </option>
+                    ))}
+                  </select>
                 </div>
                 <div>
                   <label className="block text-xs sm:text-sm font-medium text-black mb-1">{t("checkout.address")}</label>

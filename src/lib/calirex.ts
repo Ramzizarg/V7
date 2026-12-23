@@ -296,6 +296,8 @@ type PortalVendorMeta = {
   vendeur_id: string;
   jax_delegation: string;
   jax_gouvernorat: string;
+  jetpackDelegation: string;
+  jetpackGouvernorat: string;
 };
 
 type PortalSession = {
@@ -363,7 +365,12 @@ function extractHidden(html: string, id: string): string {
 }
 
 async function loadPortalVendorMeta(session: PortalSession): Promise<PortalVendorMeta> {
-  const { text, cookie } = await portalFetch("/jaxnAjouter_Colis.php", { method: "GET" }, session);
+  let { text, cookie } = await portalFetch("/nAjouter_Colis.php", { method: "GET" }, session);
+  if (!extractHidden(text, "vendeur_id")) {
+    const fallback = await portalFetch("/jaxnAjouter_Colis.php", { method: "GET" }, { ...session, cookie });
+    text = fallback.text;
+    cookie = fallback.cookie;
+  }
   const next: PortalSession = { ...session, cookie };
   portalSession = next;
   const vendor: PortalVendorMeta = {
@@ -377,8 +384,10 @@ async function loadPortalVendorMeta(session: PortalSession): Promise<PortalVendo
     adressef: extractHidden(text, "adressef"),
     emailf: extractHidden(text, "emailf"),
     vendeur_id: extractHidden(text, "vendeur_id"),
-    jax_delegation: extractHidden(text, "jax_delegation"),
-    jax_gouvernorat: extractHidden(text, "jax_gouvernorat"),
+    jax_delegation: extractHidden(text, "jax_delegation") || extractHidden(text, "jetpackDelegation"),
+    jax_gouvernorat: extractHidden(text, "jax_gouvernorat") || extractHidden(text, "jetpackGouvernorat"),
+    jetpackDelegation: extractHidden(text, "jetpackDelegation") || extractHidden(text, "jax_delegation"),
+    jetpackGouvernorat: extractHidden(text, "jetpackGouvernorat") || extractHidden(text, "jax_gouvernorat"),
   };
   if (!vendor.vendeur_id) {
     throw new Error("Impossible de lire le profil vendeur Calirex (portail).");
@@ -491,14 +500,16 @@ async function portalCreateColis(input: CalirexCreateColisInput): Promise<string
   params.set("codeClient", input.codeClient ?? "");
   params.set("jax_delegation", vendor.jax_delegation);
   params.set("jax_gouvernorat", vendor.jax_gouvernorat);
+  params.set("jetpackDelegation", vendor.jetpackDelegation);
+  params.set("jetpackGouvernorat", vendor.jetpackGouvernorat);
   params.set("commentaire_client", input.commentaire_client ?? "");
   params.set("date_livraison", input.date_livraison ?? "");
   params.set("horaire_livraison", input.horaire_livraison ?? "");
   params.set("typepaiement", "ESP");
   params.set("ouvcolis", String(input.ouvcolis ?? 1));
 
-  const insert = await portalFetch(
-    "/jaxninsert_colis.php",
+  let insert = await portalFetch(
+    "/jetninsert_colis.php",
     {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
@@ -506,7 +517,19 @@ async function portalCreateColis(input: CalirexCreateColisInput): Promise<string
     },
     portalSession || session
   );
-  const colisId = Number.parseInt(insert.text.trim(), 10);
+  let colisId = Number.parseInt(insert.text.trim(), 10);
+  if (!Number.isFinite(colisId)) {
+    insert = await portalFetch(
+      "/jaxninsert_colis.php",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: params,
+      },
+      portalSession || session
+    );
+    colisId = Number.parseInt(insert.text.trim(), 10);
+  }
   if (!Number.isFinite(colisId)) {
     throw new Error(`Création colis portail échouée: ${insert.text.trim().slice(0, 200)}`);
   }
@@ -514,7 +537,7 @@ async function portalCreateColis(input: CalirexCreateColisInput): Promise<string
   // Best-effort barcode generation (same as portal UI)
   try {
     await portalFetch(
-      "/tcpdf/examples/barcodes/jaxexample_1d_png.php",
+      "/tcpdf/examples/barcodes/example_1d_png.php",
       {
         method: "POST",
         headers: { "Content-Type": "application/x-www-form-urlencoded" },
@@ -523,7 +546,19 @@ async function portalCreateColis(input: CalirexCreateColisInput): Promise<string
       portalSession || session
     );
   } catch {
-    /* optional */
+    try {
+      await portalFetch(
+        "/tcpdf/examples/barcodes/jaxexample_1d_png.php",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/x-www-form-urlencoded" },
+          body: new URLSearchParams({ id: String(colisId) }),
+        },
+        portalSession || session
+      );
+    } catch {
+      /* optional */
+    }
   }
 
   return codeColis;

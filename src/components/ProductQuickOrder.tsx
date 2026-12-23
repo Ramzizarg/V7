@@ -11,7 +11,14 @@ import {
   trackMetaPurchase,
 } from "@/lib/metaPixel";
 import { isValidTunisiaPhone, normalizeTunisiaPhoneDigits, TUNISIA_PHONE_LENGTH } from "@/lib/phoneValidation";
-import { governorateLabel, isTunisiaGovernorate, toCalirexGovernorate, TUNISIA_GOVERNORATES } from "@/lib/tunisiaGovernorates";
+import {
+  getCalirexDelegations,
+  governorateLabel,
+  isTunisiaGovernorate,
+  toCalirexDelegation,
+  toCalirexGovernorate,
+  TUNISIA_GOVERNORATES,
+} from "@/lib/tunisiaGovernorates";
 import type { CartItem, Product } from "@/lib/types";
 import { shippingForOrder } from "@/lib/specialOffers";
 const CUSTOMER_STORAGE_KEY = "vero7:quick-order-customer:v2";
@@ -42,14 +49,18 @@ function loadCustomer(): Customer {
       window.localStorage.getItem("vero7:quick-order-customer:v1");
     if (!raw) return EMPTY_CUSTOMER;
     const saved = JSON.parse(raw) as Partial<Customer>;
+    const governorate = isTunisiaGovernorate(saved.governorate)
+      ? toCalirexGovernorate(saved.governorate)!
+      : "";
     return {
       fullName: typeof saved.fullName === "string" ? saved.fullName : "",
       email: typeof saved.email === "string" ? saved.email : "",
       phone: typeof saved.phone === "string" ? normalizeTunisiaPhoneDigits(saved.phone) : "",
-      governorate: isTunisiaGovernorate(saved.governorate)
-        ? toCalirexGovernorate(saved.governorate)!
-        : "",
-      city: typeof saved.city === "string" ? saved.city : "",
+      governorate,
+      city:
+        governorate && typeof saved.city === "string"
+          ? toCalirexDelegation(governorate, saved.city) || ""
+          : "",
       address: typeof saved.address === "string" ? saved.address : "",
     };
   } catch {
@@ -103,9 +114,17 @@ export default function ProductQuickOrder({ product, size, quantity, color, onMi
   });
 
   const update = (field: keyof Customer, value: string) => {
-    setCustomer((prev) => ({ ...prev, [field]: value }));
+    setCustomer((prev) => {
+      if (field === "governorate") {
+        const nextCity = toCalirexDelegation(value, prev.city) || "";
+        return { ...prev, governorate: value, city: nextCity };
+      }
+      return { ...prev, [field]: value };
+    });
     setError(null);
   };
+
+  const delegations = getCalirexDelegations(customer.governorate);
 
   /** Funnel only — when the customer starts filling the form (not on the Purchase button). */
   const trackCheckoutOnce = () => {
@@ -145,8 +164,8 @@ export default function ProductQuickOrder({ product, size, quantity, color, onMi
     }
     const email = emailNormalized;
     const phone = normalizeTunisiaPhoneDigits(customer.phone);
-    const governorate = customer.governorate.trim();
-    const city = customer.city.trim();
+    const governorate = toCalirexGovernorate(customer.governorate) || "";
+    const city = toCalirexDelegation(governorate, customer.city) || "";
     const address = customer.address.trim();
     if (!fullName || !phone || !governorate || !city || !address) {
       setError(t("checkout.fillRequired"));
@@ -333,17 +352,33 @@ export default function ProductQuickOrder({ product, size, quantity, color, onMi
             aria-hidden
           />
         </span>
-        <input
-          type="text"
-          name="city"
-          autoComplete="address-level2"
-          value={customer.city}
-          onChange={(e) => update("city", e.target.value)}
-          placeholder={t("checkout.city")}
-          aria-label={t("checkout.city")}
-          required
-          className={inputClass}
-        />
+        <span className="relative block min-w-0">
+          <select
+            name="city"
+            value={customer.city}
+            onChange={(e) => update("city", e.target.value)}
+            autoComplete="address-level2"
+            aria-label={t("checkout.delegation")}
+            required
+            disabled={!customer.governorate}
+            className={`w-full cursor-pointer appearance-none truncate rounded-lg border border-zinc-300 bg-white py-2.5 pl-3 pr-8 text-[16px] focus:border-black focus:outline-none focus:ring-1 focus:ring-black disabled:cursor-not-allowed disabled:bg-zinc-50 sm:text-sm ${
+              customer.city ? "text-black" : "text-zinc-400"
+            }`}
+          >
+            <option value="" disabled>
+              {t("checkout.delegationPlaceholder")}
+            </option>
+            {delegations.map((d) => (
+              <option key={d} value={d} className="text-black">
+                {d}
+              </option>
+            ))}
+          </select>
+          <ChevronDown
+            className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500"
+            aria-hidden
+          />
+        </span>
         <input
           type="text"
           name="address"

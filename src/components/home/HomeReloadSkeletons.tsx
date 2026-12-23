@@ -1,25 +1,12 @@
 /** Placeholders shown during reload while catalog API is in flight — reduces layout jump. */
 
-export function CategoryCarouselSkeleton() {
-  return (
-    <div className="flex gap-2 overflow-hidden px-1 sm:px-2" aria-hidden>
-      {Array.from({ length: 4 }, (_, i) => (
-        <div
-          key={i}
-          className="h-[320px] w-[280px] shrink-0 animate-pulse rounded-sm bg-zinc-200"
-        />
-      ))}
-    </div>
-  );
-}
-
 export function FeaturedProductsSkeleton() {
   return (
-    <div className="flex gap-2 overflow-hidden px-5 sm:px-8" aria-hidden>
-      {Array.from({ length: 5 }, (_, i) => (
+    <div className="grid grid-cols-2 gap-2 px-3 sm:px-4 lg:grid-cols-4 lg:gap-3" aria-hidden>
+      {Array.from({ length: 16 }, (_, i) => (
         <div
           key={i}
-          className="w-[200px] shrink-0 overflow-hidden border border-zinc-200/80 bg-white sm:w-[240px]"
+          className={`overflow-hidden border border-zinc-200/80 bg-white ${i >= 4 ? "hidden lg:block" : ""}`}
         >
           <div className="aspect-[3/4] w-full animate-pulse bg-zinc-200" />
           <div className="space-y-2 border-t border-zinc-100 p-2.5">

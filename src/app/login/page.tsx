@@ -51,7 +51,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
                 Envie de rejoindre le club Vero7 ?
               </h2>
               <a
-                href="/#club"
+                href="/#newsletter"
                 className="mt-4 inline-flex border border-black px-5 py-2 text-xs font-bold uppercase tracking-[0.08em] transition hover:bg-black hover:text-white"
               >
                 Inscription

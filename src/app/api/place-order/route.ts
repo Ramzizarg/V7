@@ -10,7 +10,7 @@ import {
 } from "@/lib/productSizeStock";
 import { sendOrderEmails, type OrderEmailPayload } from "@/lib/sendOrderEmails";
 import { sendMetaOrderPurchase } from "@/lib/metaOrderPurchase";
-import { toCalirexGovernorate } from "@/lib/tunisiaGovernorates";
+import { toCalirexDelegation, toCalirexGovernorate } from "@/lib/tunisiaGovernorates";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -68,9 +68,10 @@ export async function POST(req: NextRequest) {
     const phone2Raw = normalizeTunisiaPhoneDigits(body.phone2 ?? "");
     const phone2 = phone2Raw.length > 0 ? phone2Raw : "";
     const address = body.address?.trim() ?? "";
-    const city = body.city?.trim() ?? "";
+    const cityRaw = body.city?.trim() ?? "";
     const governorateRaw = body.governorate?.trim() ?? "";
     const governorate = toCalirexGovernorate(governorateRaw) || "";
+    const city = toCalirexDelegation(governorate, cityRaw) || "";
     const items = Array.isArray(body.items) ? body.items : [];
 
     if (!fullName || !phone || !address || !city || !governorate) {
@@ -78,7 +79,9 @@ export async function POST(req: NextRequest) {
         {
           error: !governorate && governorateRaw
             ? `Gouvernorat invalide: "${governorateRaw}".`
-            : "Champs requis manquants.",
+            : !city && cityRaw
+              ? `Délégation invalide: "${cityRaw}".`
+              : "Champs requis manquants.",
         },
         { status: 400 }
       );

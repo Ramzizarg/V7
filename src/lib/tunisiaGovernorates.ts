@@ -37,7 +37,7 @@ const GOVERNORATE_LABELS: Record<string, string> = {
   Béja: "Béja",
   Gabès: "Gabès",
   Kébili: "Kébili",
-  "La Manouba": "Manouba",
+  "La Manouba": "La Manouba",
   "Le Kef": "Le Kef",
   Médenine: "Médenine",
 };
@@ -148,6 +148,22 @@ export function getCalirexDelegations(governorate: string | null | undefined): s
   if (!gov) return [];
   const list = (calirexDelegations as Record<string, string[]>)[gov];
   return Array.isArray(list) ? list : [];
+}
+
+/** Exact Calirex délégation for a governorate, or null if the city is not on that list. */
+export function toCalirexDelegation(
+  governorate: string | null | undefined,
+  city: string | null | undefined
+): string | null {
+  const options = getCalirexDelegations(governorate);
+  const needle = (city || "").trim();
+  if (!needle || options.length === 0) return null;
+  const exact = options.find((o) => o === needle);
+  if (exact) return exact;
+  const caseHit = options.find((o) => o.toLowerCase() === needle.toLowerCase());
+  if (caseHit) return caseHit;
+  const folded = foldKey(needle);
+  return options.find((o) => foldKey(o) === folded) ?? null;
 }
 
 /**

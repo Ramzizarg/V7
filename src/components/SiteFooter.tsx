@@ -103,7 +103,7 @@ export default function SiteFooter() {
                 </a>
               </li>
               <li>
-                <a href="/#club" className="transition hover:text-white">
+                <a href="#newsletter" className="transition hover:text-white">
                   {t("footer.club")}
                 </a>
               </li>
@@ -160,7 +160,7 @@ export default function SiteFooter() {
             </ul>
           </div>
 
-          <div suppressHydrationWarning>
+          <div id="newsletter" suppressHydrationWarning>
             <h3 className="mb-4 text-3xl font-black uppercase leading-none">{t("footer.newsletterTitle")}</h3>
             <p className="mb-4 max-w-xl text-sm text-white/80">{t("footer.newsletterDesc")}</p>
             <form className="max-w-md" onSubmit={handleNewsletterSubmit}>
